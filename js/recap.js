@@ -592,7 +592,7 @@ add({
   html: () => `
     <div class="layer reveal">
       <div class="stage">
-        <div class="t" data-k="m1" style="top:150px;font-size:56px;line-height:1.02">Merry Christmas.</div>
+        <div class="t" data-k="m1" style="top:150px;font-size:56px;line-height:1.02">Happy Holidays.</div>
         <div class="t rise" data-k="m2" style="top:260px;font-size:56px;line-height:1.02">See you in 2027.</div>
         <div class="logo" data-k="lg" style="left:18px;top:520px;width:354px;transform:translateY(60px);opacity:0;transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .3s">${LOGO_FULL}</div>
       </div>
