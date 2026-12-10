@@ -63,24 +63,32 @@ const B_TH = range('th', 1, 25);
 
 /* ---------- utilidades de animación ---------- */
 function burst(frame, list, fps = 9, ms = 2500, from = 0) {
-  const img = frame.querySelector('img');
-  if (RM) { img.src = IMG(list[from % list.length]); return () => {}; }
-  let i = from, alive = true; const step = 1000 / fps, t0 = performance.now();
+  // iOS Safari se atasca si se cambia el src a 9 fps (carga y decodifica en cada cambio).
+  // Por eso la ráfaga es una pila de <img> ya cargadas desde que la pantalla es vecina, y solo se alterna su visibilidad.
+  const imgs = [...frame.querySelectorAll('img')];
+  if (imgs.length < 2) { imgs[0].src = IMG(list[from % list.length]); return () => {}; }
+  const show = n => imgs.forEach((im, j) => im.classList.toggle('off', j !== n));
+  if (RM) { show(from % imgs.length); return () => {}; }
+  let i = -1, alive = true; const step = 1000 / fps, t0 = performance.now();
   const tick = () => {
     if (!alive) return;
     const k = Math.floor((performance.now() - t0) / step);
     if (k * step >= ms) return;
-    const n = (from + k) % list.length;
-    if (n !== i) { i = n; img.src = IMG(list[n]); frame.style.transform = `scale(${0.97 + ((n * 37) % 7) / 100})`; }
+    const n = (from + k) % imgs.length;
+    if (n !== i) { i = n; show(n); frame.style.transform = `scale(${0.97 + ((n * 37) % 7) / 100})`; }
     requestAnimationFrame(tick);
   };
-  img.src = IMG(list[from % list.length]); requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
   return () => { alive = false; };
 }
+const stack = list => list.map((n, i) => `<img class="${i ? 'off' : ''}" src="${IMG(n)}" alt="" draggable="false" decoding="async">`).join('');
 function cycle(img, list, every, start = 0) {
   let i = start; img.src = IMG(list[i % list.length]);
   if (RM) return 0;
-  return setInterval(() => { i++; img.src = IMG(list[i % list.length]); }, every);
+  // la siguiente imagen se carga y decodifica antes de que toque mostrarla
+  const ahead = () => { const nx = new Image(); nx.src = IMG(list[(i + 1) % list.length]); if (nx.decode) nx.decode().catch(() => {}); };
+  ahead();
+  return setInterval(() => { i++; img.src = IMG(list[i % list.length]); ahead(); }, every);
 }
 function count(el, to, ms = 800, fmt = n => n.toLocaleString('en-US')) {
   if (RM) { el.textContent = fmt(to); return; }
@@ -89,7 +97,9 @@ function count(el, to, ms = 800, fmt = n => n.toLocaleString('en-US')) {
     el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(f); };
   f();
 }
-function preload(list) { list.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
+const PRELOADED = new Set();
+function preload(list) { list.forEach(n => { if (PRELOADED.has(n)) return; PRELOADED.add(n); const i = new Image(); i.src = IMG(n); }); }
+const PRE = { opening: [...B_MANOS.slice(0, 4), ...B_TH.slice(0, 4), 'ideas'], events: EVENTS.map(e => e[3]), spotlight: [...B_SP, 'sp_knauf', 'sp_porce', 'sp_igu'], aw: B_AW, otg: B_OTG };
 
 /* ---------- pantallas ---------- */
 // Cada pantalla: theme (fondo inicial), html() plantilla, run(S) beats, opcional tap(S)
@@ -102,7 +112,7 @@ add({
   html: () => `
     <div class="stage">
       <div class="t tt center" data-k="tx" style="top:250px;font-size:44px;line-height:1.15">Look back ${ic(v('portada_circ'), '.62em', 'k1')}<br>at 2026</div>
-      <div class="cue tt" data-k="cue" style="top:520px">Tap to look back</div>
+      <div class="cue tt" data-k="cue" style="top:520px">Tap to unwrap</div>
       <div class="logo" data-k="lg" style="left:18px;top:640px;width:354px">${LOGO_W}</div>
     </div>
     <div class="layer bleed" data-k="bl" style="z-index:3">${v('portada2')}</div>`,
@@ -141,10 +151,10 @@ add({
   theme: '', name: 'opening',
   html: () => `
     <div class="stage">
-      <div class="t tt" data-k="big" style="top:110px;font-size:33px;line-height:1.32">
-        ${W('This year, a building near the canal')} ${ic(v('canal'), '1.75em', 'c1 soft')}
-        ${W('filled up with people')} ${ic(v('gente'), '1.75em', 'c2 soft')}<span class="w">,</span> ${W('materials')} ${ic(v('estanterias'), '1.75em', 'c3 soft')}
-        ${W('and ideas')} ${ic(im('ideas'), '1.75em', 'c4 soft')}<span class="w">.</span>
+      <div class="t tt" data-k="big" style="top:110px;font-size:33px;line-height:1.78">
+        ${W('This year, a building near the canal')} ${ic(v('canal'), '1.75em', 'c1 soft flat')}
+        ${W('filled up with people')} ${ic(v('gente'), '1.75em', 'c2 soft flat')}<span class="w">,</span> ${W('materials')} ${ic(v('estanterias'), '1.75em', 'c3 soft flat')}
+        ${W('and ideas')} ${ic(im('ideas'), '1.75em', 'c4 soft flat')}<span class="w">.</span>
       </div>
     </div>`,
   run(S) {
@@ -173,7 +183,7 @@ add({
   html: () => `
     <div class="layer bleed" data-k="bl">${v('manos1', 'drift')}</div>
     <div class="stage">
-      <div class="burst" style="left:58px;top:150px;width:274px;height:380px">${im(B_MANOS[0])}</div>
+      <div class="burst" style="left:58px;top:150px;width:274px;height:380px">${stack(B_MANOS)}</div>
       <div class="frost" style="${circ(195, 290, 250)}"><div class="n">0</div><div class="u gone">brands</div></div>
       <div class="t wh rise" data-k="s1" style="top:470px;font-size:28px;line-height:1.12">share their materials with this community.</div>
       <div class="c" style="${circ(195, 175, 190)}">${v('manos6')}</div>
@@ -202,7 +212,7 @@ add({
   theme: 'dark', name: 'community',
   html: () => `
     <div class="stage">
-      <div class="burst" style="left:58px;top:150px;width:274px;height:380px">${im(B_COMU[0])}</div>
+      <div class="burst" style="left:58px;top:150px;width:274px;height:380px">${stack(B_COMU)}</div>
       <div class="c" data-k="c" style="${circ(195, 175, 200)}">${v('visita')}</div>
       <div class="t tt wh rise" data-k="n1" style="top:315px;font-size:96px;line-height:1">0</div>
       <div class="t tt wh rise" data-k="u1" style="top:420px;font-size:30px">visits this year.</div>
@@ -234,8 +244,8 @@ add({
   theme: '', name: 'loans',
   html: () => `
     <div class="stage">
-      <div class="t tt" data-k="txt" style="top:200px;font-size:44px;line-height:1.16">
-        ${W('This year, members borrowed')} ${ic(v('caja'), '1.5em', 'c1 soft')}
+      <div class="t tt" data-k="txt" style="top:200px;font-size:44px;line-height:1.5">
+        ${W('This year, members borrowed')} ${ic(v('caja'), '1.5em', 'c1 soft flat')}
         <span class="w"><span class="hl" data-k="n">0</span></span> ${W('samples.')}
       </div>
     </div>
@@ -272,7 +282,7 @@ add({
   html: () => `
     <div class="stage">
       <div class="t tt wh center lab" data-k="lab" style="top:350px;font-size:15px">Events</div>
-      <div class="c" data-k="ph" style="${circ(195, 140, 180)};background:#fff">${im(EVENTS[0][3])}</div>
+      <div class="c stk" data-k="ph" style="${circ(195, 140, 180)};background:#fff">${stack(EVENTS.map(e => e[3]))}</div>
       <div class="t wh hide" data-k="mo" style="top:285px;font-size:44px;line-height:1.1">In January</div>
       <div class="t wh hide" data-k="nm" style="top:365px;font-size:38px;line-height:1.12"></div>
       <div class="t wh hide lab" data-k="ty" style="top:490px"></div>
@@ -289,7 +299,7 @@ add({
         const slow = i >= EVENTS.length - 2;
         S.T(t, () => {
           S.q('[data-k=mo]').textContent = `In ${e[0]}`;
-          S.q('[data-k=ph] img').src = IMG(e[3]);
+          S.qa('[data-k=ph] img').forEach((im, j) => im.classList.toggle('off', j !== i));
           const [tn, col] = TYPE[e[2]];
           S.q('[data-k=nm]').innerHTML = `<span class="dot ${col ? '' : 'o'}" style="${col ? `background:${col}` : ''}"></span>${e[1]}`;
           S.q('[data-k=ty]').textContent = e[4] || tn;
@@ -419,7 +429,7 @@ add({
     <div class="stage">
       <div class="c on" data-k="c1" style="${circ(105, 150, 150)}">${im('neb_01', 'drift')}</div>
       <div class="t tt" data-k="h" style="top:260px;font-size:44px;transition:top .5s cubic-bezier(.2,.8,.2,1),font-size .5s cubic-bezier(.2,.8,.2,1)">In June,</div>
-      <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${im(B_NEB[0])}</div>
+      <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${stack(B_NEB)}</div>
       <div class="c" data-k="c2" style="${circ(270, 150, 170)}">${v('neb')}</div>
       <div class="t tt rise" data-k="s" style="top:270px;font-size:32px;line-height:1.18">In June, <span class="hl">Matter in Practice</span> brought the New European Bauhaus Festival to our space.</div>
     </div>`,
@@ -497,7 +507,7 @@ add({
   theme: '', name: 'students',
   html: () => `
     <div class="stage">
-      <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${im(B_ST[0])}</div>
+      <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${stack(B_ST)}</div>
       <div class="c" style="${circ(195, 185, 220)}">${v('estudiantes')}</div>
       <div class="t tt rise" data-k="n" style="top:320px;font-size:120px;line-height:1"><span class="hl">0</span></div>
       <div class="t tt rise" data-k="s" style="top:450px;font-size:30px;line-height:1.18">students from 15 schools got their hands on real materials.</div>
@@ -520,11 +530,11 @@ add({
   theme: '', name: 'dashboard',
   html: () => `
     <div class="stage">
-      <div class="t tt" data-k="a" style="top:250px;font-size:46px;line-height:1.12">${W('The library now lives')} ${ic(im('wood', 'drift'), '1.6em', 'c1 soft')} ${W('online too.')}</div>
+      <div class="t tt" data-k="a" style="top:230px;font-size:46px;line-height:1.32">${W('The library now lives')} ${ic(im('wood', 'drift'), '1.3em', 'c1 soft flat')} ${W('online too.')}</div>
       <div class="burst" data-k="vid" style="left:0;top:250px;width:390px;height:219px;background:#fff">${v('dash_h')}</div>
       <div data-k="sl" class="hide">
         ${SLIDE.map(([w, x, y]) => `<div class="sl" style="top:${y + 44}px"></div><div class="slw" style="left:${x}px;top:${y}px"><span>${w}</span></div>`).join('')}
-        <div class="t rise" data-k="m" style="top:430px;font-size:26px;line-height:1.15">materials from wherever you work.</div>
+        <div class="t rise" data-k="m" style="top:430px;font-size:26px;line-height:1.18">materials from wherever you work.</div>
       </div>
       <div class="c" style="${circ(270, 130, 130)}">${im('wood', 'drift')}</div>
       <div class="t tt rise" data-k="b" style="top:240px;font-size:26px;line-height:1.18">Explore, save, borrow and compare materials from wherever you work.</div>
@@ -555,7 +565,7 @@ add({
   theme: '', name: 'thanks',
   html: () => `
     <div class="stage">
-      <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${im(B_TH[0])}</div>
+      <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${stack(B_TH)}</div>
       <div class="c" style="${circ(195, 190, 220)}">${v('estanteria_th')}<img alt="" style="position:absolute;inset:0;display:none"></div>
       <div class="t tt rise" data-k="s" style="top:350px;font-size:46px;line-height:1.08">Thank you for filling our <span class="hl" data-k="wd">shelves</span>.</div>
     </div>`,
@@ -649,6 +659,7 @@ function render(i) {
   s.el.className = `s ${s.theme}`; s.el.style.removeProperty('--open');
   s.el.innerHTML = s.html(); s.fresh = true; s.barColor = s.theme === 'dark' ? 'w' : 'k';
   s.el.querySelectorAll('video').forEach(vd => { vd.pause(); });
+  s.el.querySelectorAll('.burst img, .stk img').forEach(im => { if (im.decode) im.decode().catch(() => {}); });
 }
 function unrender(i) { const s = SCREENS[i]; if (!s) return; stopCtx(s); s.el.innerHTML = ''; s.fresh = false; }
 function stopCtx(s) {
@@ -693,6 +704,7 @@ function enter(i) {
   s.el.style.setProperty('--open', 0);
   s.el.querySelectorAll('video').forEach(vd => { vd.currentTime = 0; vd.play().catch(() => {}); });
   paintBar();
+  [i + 1, i + 2].forEach(j => { const n = SCREENS[j]; if (n && PRE[n.name]) preload(PRE[n.name]); });
   s.run(s.ctx);
 }
 function go(n) {
@@ -748,6 +760,11 @@ const endP = e => {
   const p = P; P = null;
   const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = performance.now() - p.t;
   const s = SCREENS[cur];
+  // toque en el tercio izquierdo: vuelve a la pantalla anterior, como en las stories
+  if (!p.axis && dt < 400 && cur > 0 && !p.knot) {
+    const fr = frame.getBoundingClientRect();
+    if (p.x - fr.left < fr.width * 0.3) { prevS(); return; }
+  }
   if (s.name === 'gift' && s.ctx && s.ctx.gift && giftEnd(s, p, dx, dy, dt)) return;
   const H = frame.clientHeight;
   if (!p.axis && dt < 400) { // toque
