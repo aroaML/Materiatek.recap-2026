@@ -141,3 +141,6 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 .ic.soft{transition:width .8s cubic-bezier(.22,1,.36,1),margin .8s cubic-bezier(.22,1,.36,1)}
 .burst video{width:100%;height:100%;object-fit:cover;display:block}
 [data-k=vid] video{object-fit:contain}
+
+/* iOS: sin botón de play sobre los vídeos (si no arrancan se ve el póster) */
+video::-webkit-media-controls,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}

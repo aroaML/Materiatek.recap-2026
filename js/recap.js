@@ -9,7 +9,8 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IMG = n => `media/img/${n}.jpg`;
 const VID = n => `media/vid/${n}.mp4`;
 const range = (g, a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(`${g}_${String(i).padStart(2, '0')}`); return r; };
-const v = (n, cls = '') => `<video class="${cls}" src="${VID(n)}" muted playsinline loop autoplay preload="auto" disablepictureinpicture></video>`;
+// cada vídeo lleva su primer fotograma como póster (media/vid/<nombre>.jpg): se ve mientras carga y evita el botón de play de iOS
+const v = (n, cls = '') => `<video class="${cls}" src="${VID(n)}" poster="media/vid/${n}.jpg" muted playsinline loop autoplay preload="auto" disablepictureinpicture></video>`;
 const im = (n, cls = '') => `<img class="${cls}" src="${IMG(n)}" alt="" draggable="false">`;
 const W = s => s.split(' ').map(x => `<span class="w">${x}</span>`).join(' ');
 const ic = (inner, d = '1.2em', cls = '') => `<span class="ic ${cls}" style="--d:${d}">${inner}</span>`;
@@ -139,22 +140,22 @@ add({
         bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`;
       }));
       S.T(500, () => S.bar('w'));
-      S.T(1100, () => { vd.pause(); });
+      S.T(1100, () => { vd.dataset.hold = 1; vd.pause(); });
     });
     return true;
   },
 });
 
 // 2 · Apertura (Aroa, 10-12: sin el vídeo de la fachada al principio; círculos más grandes;
-//      people y materials con vídeos del espacio de 2026)
+//      people y materials con vídeos de 2026; círculos de 2,05em y materials con primer plano de muestras)
 add({
   theme: '', name: 'opening',
   html: () => `
     <div class="stage">
-      <div class="t tt" data-k="big" style="top:110px;font-size:33px;line-height:1.78">
-        ${W('This year, a building near the canal')} ${ic(v('canal'), '1.75em', 'c1 soft flat')}
-        ${W('filled up with people')} ${ic(v('gente'), '1.75em', 'c2 soft flat')}<span class="w">,</span> ${W('materials')} ${ic(v('estanterias'), '1.75em', 'c3 soft flat')}
-        ${W('and ideas')} ${ic(im('ideas'), '1.75em', 'c4 soft flat')}<span class="w">.</span>
+      <div class="t tt" data-k="big" style="top:110px;font-size:33px;line-height:2.05">
+        ${W('This year, a building near the canal')} ${ic(v('canal'), '2.05em', 'c1 soft flat')}
+        ${W('filled up with people')} ${ic(v('gente'), '2.05em', 'c2 soft flat')}<span class="w">,</span> ${W('materials')} ${ic(v('materiales'), '2.05em', 'c3 soft flat')}
+        ${W('and ideas')} ${ic(im('ideas'), '2.05em', 'c4 soft flat')}<span class="w">.</span>
       </div>
     </div>`,
   run(S) {
@@ -357,6 +358,7 @@ add({
 // 9 · Inspire
 const SPEAKERS = [['in_kiel', 'Frederic Kielemoes', 1], ['in_douel', 'Marie Douel', 1], ['in_hier2', 'HIER · For the Love of Metal', 1], ['in_rond', 'Rond Carré Studio', 1]];
 const SPK_MS = 1600; // tiempo de cada ponente a sangre
+const INS_B2 = 4500; // fin del beat "4 (círculos) artists and designers" (Aroa, 10-12: más largo; antes 3000)
 add({
   theme: 'mag', name: 'inspire',
   html: () => `
@@ -374,7 +376,7 @@ add({
       S.q('[data-k=lab]').classList.add('hide'); S.q('[data-k=a]').classList.remove('hide');
       SPEAKERS.forEach((s, i) => S.T(i * 150, () => S.q(`.a${i}`).classList.add('on')));
     });
-    S.T(3000, () => {
+    S.T(INS_B2, () => {
       const bl = S.q('[data-k=bl]'); bl.classList.add('on'); S.bar('w'); S.q('[data-k=a]').classList.add('gone');
       SPEAKERS.forEach((s, i) => S.T(i * SPK_MS, () => {
         SPEAKERS.forEach((x, j) => S.q(`[data-k=f${j}]`).classList.toggle('on', i === j));
@@ -382,7 +384,7 @@ add({
         S.q('[data-k=cap]').textContent = s[1];
       }));
     });
-    S.T(3000 + SPEAKERS.length * SPK_MS, () => {
+    S.T(INS_B2 + SPEAKERS.length * SPK_MS, () => {
       S.q('[data-k=bl]').classList.remove('on'); S.bar('k');
       S.q('[data-k=a]').classList.add('hide'); const b = S.q('[data-k=b]'); b.classList.remove('hide');
       // los mismos clips pasan a los círculos de la frase completa
@@ -578,7 +580,7 @@ add({
     });
     S.T(5500, () => {
       S.dark(true); const wd = S.q('[data-k=wd]'); wd.classList.remove('hl'); wd.textContent = 'calendar';
-      const ci = S.q('.c img'); ci.src = IMG('ev_hier'); ci.style.display = 'block'; S.q('.c video').pause();
+      const ci = S.q('.c img'); ci.src = IMG('ev_hier'); ci.style.display = 'block'; const cv2 = S.q('.c video'); cv2.dataset.hold = 1; cv2.pause();
       S.int(cycle(ci, ['ev_hier', 'ev_rond', 'ev_porce'], 1000));
     });
   },
@@ -658,7 +660,11 @@ function render(i) {
   stopCtx(s);
   s.el.className = `s ${s.theme}`; s.el.style.removeProperty('--open');
   s.el.innerHTML = s.html(); s.fresh = true; s.barColor = s.theme === 'dark' ? 'w' : 'k';
-  s.el.querySelectorAll('video').forEach(vd => { vd.pause(); });
+  // la pantalla vecina arranca y para sus vídeos para que el móvil los cargue antes de entrar (iOS no carga un vídeo parado)
+  s.el.querySelectorAll('video').forEach(vd => {
+    const p = vd.play();
+    if (p) p.then(() => { if (!vd.dataset.live) { vd.pause(); vd.currentTime = 0; } }).catch(() => {}); else vd.pause();
+  });
   s.el.querySelectorAll('.burst img, .stk img').forEach(im => { if (im.decode) im.decode().catch(() => {}); });
 }
 function unrender(i) { const s = SCREENS[i]; if (!s) return; stopCtx(s); s.el.innerHTML = ''; s.fresh = false; }
@@ -702,7 +708,7 @@ function enter(i) {
   s.fresh = false;
   s.ctx = ctx(s);
   s.el.style.setProperty('--open', 0);
-  s.el.querySelectorAll('video').forEach(vd => { vd.currentTime = 0; vd.play().catch(() => {}); });
+  s.el.querySelectorAll('video').forEach(vd => { vd.dataset.live = 1; vd.currentTime = 0; vd.play().catch(() => {}); });
   paintBar();
   [i + 1, i + 2].forEach(j => { const n = SCREENS[j]; if (n && PRE[n.name]) preload(PRE[n.name]); });
   s.run(s.ctx);
@@ -721,7 +727,7 @@ function go(n) {
   requestAnimationFrame(() => { ns.el.style.setProperty('--open', 0); });
   enter(n);
   setTimeout(() => {
-    stopCtx(ps); ps.el.querySelectorAll('video').forEach(vd => vd.pause());
+    stopCtx(ps); ps.el.querySelectorAll('video').forEach(vd => { delete vd.dataset.live; vd.pause(); });
     SCREENS.forEach((s, i) => { if (Math.abs(i - cur) > 1 && s.el.innerHTML) unrender(i); });
     if (Math.abs(prev - cur) === 1) render(prev); // queda lista para volver
     layout(0, false);
@@ -735,6 +741,8 @@ const prevS = () => go(cur - 1);
 /* gestos */
 let P = null;
 frame.addEventListener('pointerdown', e => {
+  // con ahorro de energía iOS no reproduce solo: el primer toque arranca los vídeos de la pantalla actual
+  SCREENS[cur].el.querySelectorAll('video').forEach(vd => { if (vd.paused && vd.loop && !vd.dataset.hold && vd.dataset.live) vd.play().catch(() => {}); });
   if (busy) return;
   if (e.target.closest('a,.btn')) return;
   const s = SCREENS[cur];
