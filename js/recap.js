@@ -63,13 +63,15 @@ const FACES = ['comu_24', 'comu_22', 'comu_09', 'comu_25'];
 const B_TH = range('th', 1, 25);
 
 /* ---------- utilidades de animación ---------- */
+// WARP: true mientras una pantalla se completa de golpe (primer toque); contadores y ráfagas saltan a su estado final
+let WARP = false;
 function burst(frame, list, fps = 9, ms = 2500, from = 0) {
   // iOS Safari se atasca si se cambia el src a 9 fps (carga y decodifica en cada cambio).
   // Por eso la ráfaga es una pila de <img> ya cargadas desde que la pantalla es vecina, y solo se alterna su visibilidad.
   const imgs = [...frame.querySelectorAll('img')];
   if (imgs.length < 2) { imgs[0].src = IMG(list[from % list.length]); return () => {}; }
   const show = n => imgs.forEach((im, j) => im.classList.toggle('off', j !== n));
-  if (RM) { show(from % imgs.length); return () => {}; }
+  if (RM || WARP) { show(from % imgs.length); return () => {}; }
   let i = -1, alive = true; const step = 1000 / fps, t0 = performance.now();
   const tick = () => {
     if (!alive) return;
@@ -92,7 +94,7 @@ function cycle(img, list, every, start = 0) {
   return setInterval(() => { i++; img.src = IMG(list[i % list.length]); ahead(); }, every);
 }
 function count(el, to, ms = 800, fmt = n => n.toLocaleString('en-US')) {
-  if (RM) { el.textContent = fmt(to); return; }
+  if (RM || WARP) { el.textContent = fmt(to); return; }
   const t0 = performance.now();
   const f = () => { const p = Math.min(1, (performance.now() - t0) / ms); const e = 1 - Math.pow(1 - p, 3);
     el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(f); };
@@ -676,7 +678,35 @@ function ctx(s) {
   const c = {
     el: s.el, frame, timers: [], ints: [], stops: [], leaving: false,
     q: sel => s.el.querySelector(sel), qa: sel => [...s.el.querySelectorAll(sel)],
-    T(ms, fn) { c.timers.push(setTimeout(fn, RM ? Math.min(ms, 30) : ms)); },
+    // cada temporizador guarda su momento (ms desde que empezó la pantalla) para poder completarla de golpe
+    t0: performance.now(), pend: new Set(), warping: false, wq: [], vnow: 0, hz: 0,
+    T(ms, fn) {
+      ms = RM ? Math.min(ms, 30) : ms;
+      if (c.warping) { c.wq.push({ at: c.vnow + ms, fn }); c.hz = Math.max(c.hz, c.vnow + ms); return; }
+      const r = { at: performance.now() - c.t0 + ms, fn };
+      r.id = setTimeout(() => { c.pend.delete(r); fn(); }, ms);
+      c.pend.add(r); c.timers.push(r.id);
+    },
+    // primer toque: ejecuta en orden todo lo que quedaba de la pantalla, sin esperar. Devuelve false si ya había terminado
+    finish() {
+      if (!c.pend.size) return false;
+      const rq = window.requestAnimationFrame;
+      c.warping = true; WARP = true; c.vnow = performance.now() - c.t0;
+      c.wq = [...c.pend]; c.pend.forEach(r => clearTimeout(r.id)); c.pend.clear();
+      c.hz = Math.max(...c.wq.map(r => r.at));
+      // los requestAnimationFrame de la secuencia (círculos que crecen) se ordenan como un temporizador de 16 ms
+      window.requestAnimationFrame = f => { c.wq.push({ at: c.vnow + 16, fn: f, raf: true }); return 0; };
+      let n = 0;
+      try {
+        while (c.wq.length && n++ < 5000) {
+          c.wq.sort((a, b) => a.at - b.at);
+          const r = c.wq.shift(); c.vnow = r.at;
+          if (r.raf && r.at > c.hz + 100) continue;
+          try { r.fn(performance.now()); } catch (err) { console.error(err); }
+        }
+      } finally { window.requestAnimationFrame = rq; c.warping = false; WARP = false; c.wq = []; }
+      return true;
+    },
     int(id) { if (id) c.ints.push(id); }, stop(f) { c.stops.push(f); },
     bar(col) { s.barColor = col; if (SCREENS[cur] === s) paintBar(); },
     dark(on) { s.el.classList.toggle('dark', on); c.bar(on ? 'w' : 'k'); },
@@ -777,6 +807,7 @@ const endP = e => {
   const H = frame.clientHeight;
   if (!p.axis && dt < 400) { // toque
     if (s.tap && s.ctx && s.tap(s.ctx)) return;
+    if (cur > 0 && !s.last && s.ctx && s.ctx.finish()) return; // primer toque: completa la pantalla
     if (!s.last) next();
     return;
   }
@@ -797,7 +828,7 @@ addEventListener('wheel', e => {
   wheelLock = now + 800; e.deltaY > 0 ? (SCREENS[cur].last ? 0 : next()) : prevS();
 }, { passive: true });
 addEventListener('keydown', e => {
-  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const s = SCREENS[cur]; if (s.tap && s.ctx && s.tap(s.ctx)) return; if (s.last) giftOpenNow(s); else next(); }
+  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const s = SCREENS[cur]; if (s.tap && s.ctx && s.tap(s.ctx)) return; if (s.last) giftOpenNow(s); else if (!(cur > 0 && s.ctx && s.ctx.finish())) next(); }
   if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); prevS(); }
 });
 
