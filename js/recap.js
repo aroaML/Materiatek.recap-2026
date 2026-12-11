@@ -245,9 +245,9 @@ add({
   theme: '', name: 'loans',
   html: () => `
     <div class="stage">
-      <div class="t tt" data-k="txt" style="top:200px;font-size:44px;line-height:1.5">
-        ${W('This year, members borrowed')} ${ic(v('caja'), '1.5em', 'c1 soft flat')}
-        <span class="w"><span class="hl" data-k="n">0</span></span> ${W('samples.')}
+      <div class="t tt" data-k="txt" style="top:170px;font-size:38px;line-height:1.5">
+        ${W('This year, we recorded')} <span class="w"><span class="hl">hundreds</span></span> ${W('of borrowings')} ${ic(v('caja'), '1.5em', 'c1 soft flat')}
+        ${W('and')} <span class="w"><span class="hl">thousands</span></span> ${W('of sample consultations.')}
       </div>
     </div>
     <div class="layer bleed" data-k="bl" style="z-index:3">
@@ -257,8 +257,8 @@ add({
     </div>`,
   run(S) {
     const ws = S.qa('.w'); const c = S.q('.c1');
-    ws.slice(0, 4).forEach((w, i) => S.T(100 + i * 110, () => w.classList.add('on')));
-    S.T(650, () => c.classList.add('on'));
+    ws.slice(0, 7).forEach((w, i) => S.T(100 + i * 110, () => w.classList.add('on')));
+    S.T(950, () => c.classList.add('on'));
     S.T(2300, () => { // el círculo crece hasta ocupar toda la pantalla
       const r = c.getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
@@ -270,8 +270,7 @@ add({
       S.T(2700, () => { // vuelve a ser un círculo
         bl.style.transition = 'clip-path .6s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`;
         S.T(600, () => { bl.classList.remove('on'); S.bar('k'); });
-        S.T(800, () => { ws[4].classList.add('on'); count(S.q('[data-k=n]'), 500, 800, x => `${x}${x === 500 ? '+' : ''}`); });
-        S.T(1100, () => ws[5].classList.add('on'));
+        ws.slice(7).forEach((w, i) => S.T(800 + i * 130, () => w.classList.add('on')));
       });
     });
   },
@@ -288,7 +287,7 @@ add({
       <div class="t wh hide" data-k="nm" style="top:365px;font-size:38px;line-height:1.12"></div>
       <div class="t wh hide lab" data-k="ty" style="top:490px"></div>
       <div data-k="col"></div>
-      <div class="t tt wh rise" data-k="fin" style="top:290px;left:28px;right:28px;font-size:32px;line-height:1.16">We hosted 25 events and welcomed 600+ people.</div>
+      <div class="t tt wh rise" data-k="fin" style="top:290px;left:28px;right:28px;font-size:32px;line-height:1.16">We hosted 25 events and welcomed 1,500+ people.</div>
     </div>`,
   run(S) {
     preload(EVENTS.map(e => e[3]));
@@ -568,7 +567,7 @@ add({
     <div class="stage">
       <div class="burst" style="left:58px;top:140px;width:274px;height:380px">${stack(B_TH)}</div>
       <div class="c" style="${circ(195, 190, 220)}">${v('estanteria_th')}<img alt="" style="position:absolute;inset:0;display:none"></div>
-      <div class="t tt rise" data-k="s" style="top:350px;font-size:46px;line-height:1.08">Thank you for filling our <span class="hl" data-k="wd">shelves</span>.</div>
+      <div class="t tt rise" data-k="s" style="top:350px;font-size:46px;line-height:1.08">Thank you for being part of <span class="hl">our 2026</span>.</div>
     </div>`,
   run(S) {
     const b = S.q('.burst');
@@ -578,7 +577,7 @@ add({
       S.q('[data-k=s]').classList.add('on');
     });
     S.T(5500, () => {
-      S.dark(true); const wd = S.q('[data-k=wd]'); wd.classList.remove('hl'); wd.textContent = 'calendar';
+      // el círculo pasa del vídeo de las estanterías a fotos de eventos
       const ci = S.q('.c img'); ci.src = IMG('ev_hier'); ci.style.display = 'block'; const cv2 = S.q('.c video'); cv2.dataset.hold = 1; cv2.pause();
       S.int(cycle(ci, ['ev_hier', 'ev_rond', 'ev_porce'], 1000));
     });
