@@ -1,6 +1,6 @@
-/* Materiatek · Recap 2026
-   Navegación tipo reels: deslizar hacia arriba o tocar para avanzar, hacia abajo para volver.
-   Cada pantalla se pinta desde su plantilla al entrar y reproduce sus beats con un reloj propio. */
+/* Recap 2026 de Materiatek
+   Cada pantalla está más abajo, en un bloque add({...}). Para cambiar un texto, busca la frase y edítala.
+   Los tiempos van en milisegundos (1000 = 1 segundo). */
 (() => {
 'use strict';
 
@@ -9,7 +9,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IMG = n => `media/img/${n}.jpg`;
 const VID = n => `media/vid/${n}.mp4`;
 const range = (g, a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(`${g}_${String(i).padStart(2, '0')}`); return r; };
-// cada vídeo lleva su primer fotograma como póster (media/vid/<nombre>.jpg): se ve mientras carga y evita el botón de play de iOS
+// vídeo: mientras carga se ve su primer fotograma (media/vid/nombre.jpg)
 const v = (n, cls = '') => `<video class="${cls}" src="${VID(n)}" poster="media/vid/${n}.jpg" muted playsinline loop autoplay preload="auto" disablepictureinpicture></video>`;
 const im = (n, cls = '') => `<img class="${cls}" src="${IMG(n)}" alt="" draggable="false">`;
 const W = s => s.split(' ').map(x => `<span class="w">${x}</span>`).join(' ');
@@ -22,7 +22,7 @@ const LOGO_FULL = '<img class="logo-img" src="media/brand/logo.svg" alt="Materia
 const DASH_URL = 'https://app.materiatek.eu/materiatek/dashboard/';
 
 /* ---------- datos ---------- */
-// Eventos de 2026 (brief, fase 1). tipo: spot, insp, labs, otro
+// Eventos de 2026. Tipo: spot, insp, labs u otro
 const EVENTS = [
   ['January', 'Anton Maes', 'labs', 'ev_anton'],
   ['February', 'Mobles 114', 'spot', 'ev_mobles'],
@@ -63,11 +63,10 @@ const FACES = ['comu_24', 'comu_22', 'comu_09', 'comu_25'];
 const B_TH = range('th', 1, 25);
 
 /* ---------- utilidades de animación ---------- */
-// WARP: true mientras una pantalla se completa de golpe (primer toque); contadores y ráfagas saltan a su estado final
+// vale true mientras un toque salta una pantalla hasta el final
 let WARP = false;
 function burst(frame, list, fps = 9, ms = 2500, from = 0) {
-  // iOS Safari se atasca si se cambia el src a 9 fps (carga y decodifica en cada cambio).
-  // Por eso la ráfaga es una pila de <img> ya cargadas desde que la pantalla es vecina, y solo se alterna su visibilidad.
+  // Ráfaga de fotos: se cargan todas antes y solo cambia cuál se ve (así no se atasca en iPhone)
   const imgs = [...frame.querySelectorAll('img')];
   if (imgs.length < 2) { imgs[0].src = IMG(list[from % list.length]); return () => {}; }
   const show = n => imgs.forEach((im, j) => im.classList.toggle('off', j !== n));
@@ -88,7 +87,7 @@ const stack = list => list.map((n, i) => `<img class="${i ? 'off' : ''}" src="${
 function cycle(img, list, every, start = 0) {
   let i = start; img.src = IMG(list[i % list.length]);
   if (RM) return 0;
-  // la siguiente imagen se carga y decodifica antes de que toque mostrarla
+  // carga la siguiente imagen antes de mostrarla
   const ahead = () => { const nx = new Image(); nx.src = IMG(list[(i + 1) % list.length]); if (nx.decode) nx.decode().catch(() => {}); };
   ahead();
   return setInterval(() => { i++; img.src = IMG(list[i % list.length]); ahead(); }, every);
@@ -105,11 +104,11 @@ function preload(list) { list.forEach(n => { if (PRELOADED.has(n)) return; PRELO
 const PRE = { opening: [...B_MANOS.slice(0, 4), ...B_TH.slice(0, 4), 'ideas'], events: EVENTS.map(e => e[3]), spotlight: [...B_SP, 'sp_knauf', 'sp_porce', 'sp_igu'], aw: B_AW, otg: B_OTG };
 
 /* ---------- pantallas ---------- */
-// Cada pantalla: theme (fondo inicial), html() plantilla, run(S) beats, opcional tap(S)
+// Cada pantalla tiene: html (lo que se ve), run (qué pasa y cuándo) y, si hace falta, tap (qué hace un toque)
 const SCREENS = [];
 const add = o => SCREENS.push(o);
 
-// 1 · Portada (Aroa, 10-12: un vídeo en el círculo y otro al abrirse; el círculo crece por encima del texto)
+// 1 · Portada
 add({
   theme: '', name: 'cover',
   html: () => `
@@ -121,12 +120,12 @@ add({
     <div class="layer bleed" data-k="bl" style="z-index:3">${v('portada2')}</div>`,
   run(S) {
     const c = S.q('.k1'); const vd = c.querySelector('video'); vd.style.opacity = 0;
-    const bv = S.q('[data-k=bl] video'); bv.loop = false; bv.pause(); bv.currentTime = 0; // listo en el primer fotograma
+    const bv = S.q('[data-k=bl] video'); bv.loop = false; bv.pause(); bv.currentTime = 0; // empieza parado en el primer fotograma
     S.T(400, () => c.classList.add('on'));
     S.T(1500, () => { c.style.setProperty('--d', '1.6em'); vd.style.opacity = 1; });
   },
   tap(S) {
-    if (S.expanded) return false; // segundo toque: pasa a la siguiente
+    if (S.expanded) return false; // segundo toque: pasa a la siguiente pantalla
     S.expanded = true;
     const c = S.q('.k1'); const vd = c.querySelector('video');
     if (!c.classList.contains('on')) { c.classList.add('on'); }
@@ -148,8 +147,7 @@ add({
   },
 });
 
-// 2 · Apertura (Aroa, 10-12: sin el vídeo de la fachada al principio; círculos más grandes;
-//      people y materials con vídeos de 2026; círculos de 2,05em y materials con primer plano de muestras)
+// 2 · Apertura
 add({
   theme: '', name: 'opening',
   html: () => `
@@ -210,7 +208,7 @@ add({
   },
 });
 
-// 4 · Comunidad (copy de Aroa, 10-12: visitas primero, después los 150 miembros con caras)
+// 4 · Comunidad
 add({
   theme: 'dark', name: 'community',
   html: () => `
@@ -242,7 +240,7 @@ add({
   },
 });
 
-// 5 · Préstamos (Aroa, 10-12: el círculo tras "borrowed" se abre en vídeo, pasa a sangre y vuelve con la frase completa)
+// 5 · Préstamos
 add({
   theme: '', name: 'loans',
   html: () => `
@@ -261,7 +259,7 @@ add({
     const ws = S.qa('.w'); const c = S.q('.c1');
     ws.slice(0, 4).forEach((w, i) => S.T(100 + i * 110, () => w.classList.add('on')));
     S.T(650, () => c.classList.add('on'));
-    S.T(2300, () => { // el círculo crece hasta sangre
+    S.T(2300, () => { // el círculo crece hasta ocupar toda la pantalla
       const r = c.getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
       const bl = S.q('[data-k=bl]');
@@ -269,7 +267,7 @@ add({
       requestAnimationFrame(() => requestAnimationFrame(() => { bl.style.transition = 'clip-path .7s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${Math.hypot(fr.width, fr.height)}px at ${x}px ${y}px)`; }));
       S.T(350, () => S.bar('w'));
       for (let i = 1; i < 3; i++) S.T(i * 900, () => { S.q(`[data-k=v${i - 1}]`).classList.remove('on'); S.q(`[data-k=v${i}]`).classList.add('on'); });
-      S.T(2700, () => { // vuelve al círculo
+      S.T(2700, () => { // vuelve a ser un círculo
         bl.style.transition = 'clip-path .6s cubic-bezier(.65,0,.25,1)'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`;
         S.T(600, () => { bl.classList.remove('on'); S.bar('k'); });
         S.T(800, () => { ws[4].classList.add('on'); count(S.q('[data-k=n]'), 500, 800, x => `${x}${x === 500 ? '+' : ''}`); });
@@ -279,7 +277,7 @@ add({
   },
 });
 
-// 6-7 · Eventos (Aroa, 10-12: la foto va aparte, con aire, y no se cruza con los nombres)
+// 6-7 · Eventos
 add({
   theme: 'dark', name: 'events',
   html: () => `
@@ -359,8 +357,8 @@ add({
 
 // 9 · Inspire
 const SPEAKERS = [['in_kiel', 'Frederic Kielemoes', 1], ['in_douel', 'Marie Douel', 1], ['in_hier2', 'HIER · For the Love of Metal', 1], ['in_rond', 'Rond Carré Studio', 1]];
-const SPK_MS = 1600; // tiempo de cada ponente a sangre
-const INS_B2 = 4500; // fin del beat "4 (círculos) artists and designers" (Aroa, 10-12: más largo; antes 3000)
+const SPK_MS = 1600; // tiempo que se ve cada ponente
+const INS_B2 = 4500; // momento en que termina la frase "4 artists and designers"
 add({
   theme: 'mag', name: 'inspire',
   html: () => `
@@ -397,8 +395,7 @@ add({
   },
 });
 
-// 10 · Architect@Work (Aroa, 10-12: más lento y sin texto sobre las fotos; la frase va en el blanco final.
-//      B3: foto de fondo y el vídeo IMG_4048 entero, en tarjeta centrada)
+// 10 · Architect@Work
 add({
   theme: '', name: 'aw',
   html: () => `
@@ -426,7 +423,7 @@ add({
   },
 });
 
-// 11 · NEB Festival (copy provisional)
+// 11 · NEB Festival
 add({
   theme: '', name: 'neb',
   html: () => `
@@ -463,7 +460,7 @@ add({
     S.T(2600, () => {
       S.q('[data-k=v1]').classList.remove('on'); S.q('[data-k=f1]').classList.add('hide');
       const st = S.q('.strips'); st.classList.remove('hide'); const imgs = st.querySelectorAll('img');
-      // tres grupos sin fotos parecidas entre sí (11, 13 y 15 repiten escena y quedan fuera)
+      // tres grupos de fotos distintas entre sí
       [[800, ['otg_05', 'otg_12', 'otg_14']], [1050, ['otg_06', 'otg_09', 'otg_16']], [900, ['otg_07', 'otg_10', 'otg_01']]].forEach(([ms, l], i) => S.int(cycle(imgs[i], l, ms)));
     });
     S.T(5300, () => {
@@ -474,7 +471,7 @@ add({
   },
 });
 
-// 13 · Aniversario (copy de Aroa, 10-12: "In September, we celebrated our first year.", sin translúcido)
+// 13 · Aniversario
 add({
   theme: '', name: 'anniversary',
   html: () => `
@@ -490,7 +487,7 @@ add({
     ws.slice(0, 2).forEach((w, i) => S.T(150 + i * 130, () => w.classList.add('on')));
     S.T(550, () => S.q('.c1').classList.add('on'));
     S.T(1500, () => {
-      // el círculo crece hasta sangre con los planos del grand opening
+      // el círculo crece hasta ocupar toda la pantalla
       const r = S.q('.c1').getBoundingClientRect(), fr = S.frame.getBoundingClientRect();
       const x = r.left - fr.left + r.width / 2, y = r.top - fr.top + r.height / 2;
       const bl = S.q('[data-k=bl]'); bl.style.transition = 'none'; bl.style.clipPath = `circle(${r.width / 2}px at ${x}px ${y}px)`;
@@ -527,9 +524,9 @@ add({
   },
 });
 
-// 15 · User Dashboard (Aroa, 10-12: madera en el círculo; vídeo centrado, sin sangre, y más largo; vídeo entero en 16:9, sin recorte)
+// 15 · User Dashboard
 const SLIDE = [['Explore,', 24, 180], ['save,', 96, 240], ['borrow', 56, 300], ['and compare', 110, 360]];
-const DASH_MS = 23000; // duración del vídeo del dashboard (catálogo, favoritos y colecciones)
+const DASH_MS = 23000; // duración del vídeo del dashboard
 add({
   theme: '', name: 'dashboard',
   html: () => `
@@ -564,7 +561,7 @@ add({
   },
 });
 
-// 16 · Agradecimiento (copy provisional)
+// 16 · Agradecimiento
 add({
   theme: '', name: 'thanks',
   html: () => `
@@ -588,7 +585,7 @@ add({
   },
 });
 
-// 17 · Cierre: el regalo (assets de Aroa, 10-12: papel kraft, cordel y lazo amarillos; lienzo 1170×2532 que cubre la pantalla)
+// 17 · Cierre: el regalo
 add({
   theme: '', name: 'gift', last: true,
   html: () => `
@@ -614,7 +611,7 @@ add({
   run(S) {
     const g = { state: 0 }; S.gift = g;
     const knot = S.q('[data-k=knot]');
-    // el lienzo del regalo mantiene la proporción de los assets y cubre el marco
+    // el regalo mantiene su proporción y cubre toda la pantalla
     const gc = S.q('[data-k=gc]');
     const lay = () => {
       const W = frame.clientWidth, H = frame.clientHeight, ar = 1170 / 2532;
@@ -624,7 +621,7 @@ add({
     lay(); addEventListener('resize', lay); S.stop(() => removeEventListener('resize', lay));
     g.split = () => { if (!g.torn) { g.torn = true; S.q('[data-k=pf]').classList.add('gone'); } };
     const nudge = () => { if (g.state === 0 && !g.drag) { knot.classList.remove('nudge'); void knot.offsetWidth; knot.classList.add('nudge'); } };
-    // con el lazo fuera, el papel se entreabre un poco para indicar que se rasga hacia los lados
+    // al quitar el lazo, el papel se abre un poco para indicar que se rasga hacia los lados
     const tease = () => {
       if (g.state !== 1 || g.drag) return;
       g.split();
@@ -662,7 +659,7 @@ function render(i) {
   stopCtx(s);
   s.el.className = `s ${s.theme}`; s.el.style.removeProperty('--open');
   s.el.innerHTML = s.html(); s.fresh = true; s.barColor = s.theme === 'dark' ? 'w' : 'k';
-  // la pantalla vecina arranca y para sus vídeos para que el móvil los cargue antes de entrar (iOS no carga un vídeo parado)
+  // las pantallas de al lado cargan sus vídeos antes de que llegues (en iPhone un vídeo parado no carga)
   s.el.querySelectorAll('video').forEach(vd => {
     const p = vd.play();
     if (p) p.then(() => { if (!vd.dataset.live) { vd.pause(); vd.currentTime = 0; } }).catch(() => {}); else vd.pause();
@@ -678,7 +675,7 @@ function ctx(s) {
   const c = {
     el: s.el, frame, timers: [], ints: [], stops: [], leaving: false,
     q: sel => s.el.querySelector(sel), qa: sel => [...s.el.querySelectorAll(sel)],
-    // cada temporizador guarda su momento (ms desde que empezó la pantalla) para poder completarla de golpe
+    // cada temporizador guarda su momento para poder saltar al final
     t0: performance.now(), pend: new Set(), warping: false, wq: [], vnow: 0, hz: 0,
     T(ms, fn) {
       ms = RM ? Math.min(ms, 30) : ms;
@@ -687,14 +684,14 @@ function ctx(s) {
       r.id = setTimeout(() => { c.pend.delete(r); fn(); }, ms);
       c.pend.add(r); c.timers.push(r.id);
     },
-    // primer toque: ejecuta en orden todo lo que quedaba de la pantalla, sin esperar. Devuelve false si ya había terminado
+    // salta al final de la pantalla; devuelve false si ya había terminado
     finish() {
       if (!c.pend.size) return false;
       const rq = window.requestAnimationFrame;
       c.warping = true; WARP = true; c.vnow = performance.now() - c.t0;
       c.wq = [...c.pend]; c.pend.forEach(r => clearTimeout(r.id)); c.pend.clear();
       c.hz = Math.max(...c.wq.map(r => r.at));
-      // los requestAnimationFrame de la secuencia (círculos que crecen) se ordenan como un temporizador de 16 ms
+      // las animaciones de los círculos también se adelantan
       window.requestAnimationFrame = f => { c.wq.push({ at: c.vnow + 16, fn: f, raf: true }); return 0; };
       let n = 0;
       try {
@@ -728,7 +725,7 @@ function layout(dy = 0, anim = false) {
   SCREENS.forEach((s, i) => {
     const near = Math.abs(i - cur) <= 1, was = s.el.classList.contains('vis');
     s.el.classList.toggle('vis', near);
-    // una pantalla que acaba de entrar en el trío se coloca sin animar; si no, cruza la vista desde su última posición
+    // una pantalla que acaba de quedar al lado se coloca sin animación, para que no cruce la vista
     if (near) setPos(i, (i - cur) * H + dy, anim && was);
   });
 }
@@ -747,7 +744,7 @@ function go(n) {
   if (n < 0 || n >= N || n === cur || busy) { layout(0, true); return; }
   busy = true;
   const prev = cur; const ps = SCREENS[prev];
-  // el texto que sale abre su espaciado y el que entra lo cierra
+  // el texto que sale separa sus letras y el que entra las junta
   ps.el.classList.add('opening'); ps.el.style.setProperty('--open', 1);
   if (!SCREENS[n].fresh && !SCREENS[n].el.innerHTML) render(n);
   const ns = SCREENS[n]; ns.el.classList.add('opening'); ns.el.style.setProperty('--open', 1);
@@ -771,7 +768,7 @@ const prevS = () => go(cur - 1);
 /* gestos */
 let P = null;
 frame.addEventListener('pointerdown', e => {
-  // con ahorro de energía iOS no reproduce solo: el primer toque arranca los vídeos de la pantalla actual
+  // en modo ahorro de batería el iPhone no reproduce solo: el toque arranca los vídeos
   SCREENS[cur].el.querySelectorAll('video').forEach(vd => { if (vd.paused && vd.loop && !vd.dataset.hold && vd.dataset.live) vd.play().catch(() => {}); });
   if (busy) return;
   if (e.target.closest('a,.btn')) return;
@@ -807,7 +804,7 @@ const endP = e => {
   const H = frame.clientHeight;
   if (!p.axis && dt < 400) { // toque
     if (s.tap && s.ctx && s.tap(s.ctx)) return;
-    if (cur > 0 && !s.last && s.ctx && s.ctx.finish()) return; // primer toque: completa la pantalla
+    if (cur > 0 && !s.last && s.ctx && s.ctx.finish()) return; // primer toque: salta al final de la pantalla
     if (!s.last) next();
     return;
   }

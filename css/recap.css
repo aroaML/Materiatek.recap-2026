@@ -1,4 +1,4 @@
-/* Materiatek · Recap 2026 · estilos */
+/* Recap 2026 de Materiatek · estilos */
 @font-face{font-family:"Antique";src:url(../fonts/antique.woff2) format("woff2");font-display:block}
 :root{--y:#EBF658;--blue:#BDDDFF;--mag:#E06AD4;--grey:#E3DEDB;--k:1}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -9,7 +9,7 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 #frame{position:relative;height:100%;width:100%;overflow:hidden;background:#fff}
 @media (min-aspect-ratio:3/4){#frame{max-width:min(480px,calc(100dvh * 0.54))}}
 
-/* barra de progreso: solo una línea */
+/* barra de progreso */
 #bar{position:absolute;z-index:50;top:max(14px,env(safe-area-inset-top));left:22px;right:22px;height:1px;
   background:color-mix(in srgb,currentColor 25%,transparent);color:#000;pointer-events:none;transition:color .3s}
 #bar i{position:absolute;left:0;top:0;bottom:0;background:currentColor;width:0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
@@ -40,7 +40,7 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 .bleed~.stage .wh,.layer .wh{text-shadow:0 1px 14px rgba(0,0,0,.35)}
 .hl{background:linear-gradient(to top,transparent 0 4%,var(--y) 4% 46%,transparent 46%);padding:0 .06em;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
-/* entrada que sube desde detrás de su línea */
+/* palabras que aparecen subiendo */
 .rise{clip-path:inset(0 -20% 100% -20%);transform:translateY(.5em)}
 .rise.on{clip-path:inset(-20% -20% -20% -20%);transform:none}
 .w{display:inline-block;clip-path:inset(0 -10% 100% -10%);transform:translateY(.45em);
@@ -48,7 +48,7 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 .w.on{clip-path:inset(-30% -30% -30% -30%);transform:none}
 .hide{display:none!important}
 .gone{visibility:hidden}
-/* espaciado que se abre al salir y se cierra al entrar (video3) */
+/* las letras se separan al salir de una pantalla y se juntan al entrar */
 .s .tt{letter-spacing:calc(var(--open,0) * .45em)}
 .s.opening .tt{transition:letter-spacing .7s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1),clip-path .6s cubic-bezier(.2,.8,.2,1)}
 
@@ -58,11 +58,11 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
   -webkit-mask-image:-webkit-radial-gradient(white,black);isolation:isolate}
 .ic.wht{background:#fff}
 .ic.on{width:var(--d,1em);margin:0 .08em}
-/* círculo que no altera el interlineado: su caja ocupa 1em de alto y el círculo sobresale centrado */
+/* el círculo puede ser más alto que la línea sin separar las líneas */
 .ic.flat{vertical-align:middle;margin-top:calc((1em - var(--d)) / 2);margin-bottom:calc((1em - var(--d)) / 2)}
 .ic.flat.on{margin:calc((1em - var(--d)) / 2) .08em}
 .ic img,.ic video{width:100%;height:100%;object-fit:cover;display:block}
-/* Safari: la foto o el vídeo del círculo no se ve hasta que el círculo se abre, ni siquiera mientras la pantalla sube */
+/* la foto del círculo no se ve hasta que el círculo se abre */
 .ic:not(.on)>img,.ic:not(.on)>video{visibility:hidden}
 
 /* círculos sueltos */
@@ -120,7 +120,7 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 /* portada: indicación */
 .cue{position:absolute;left:0;right:0;font-size:17px;text-align:center}
 
-/* regalo provisional */
+/* regalo */
 .gift{position:absolute;inset:0;touch-action:none}
 .gc{position:absolute;left:0;top:0;width:100%;height:100%}
 .gp{position:absolute;top:0;height:100%;display:block;will-change:transform;user-select:none;-webkit-user-drag:none}
@@ -145,5 +145,5 @@ body{font-family:"Antique",Georgia,serif;font-weight:400;color:#000;-webkit-font
 .burst video{width:100%;height:100%;object-fit:cover;display:block}
 [data-k=vid] video{object-fit:contain}
 
-/* iOS: sin botón de play sobre los vídeos (si no arrancan se ve el póster) */
+/* oculta el botón de play del iPhone */
 video::-webkit-media-controls,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none;opacity:0}
