@@ -476,7 +476,7 @@ add({
   html: () => `
     <div class="layer bleed" data-k="bl" style="transition:clip-path .7s cubic-bezier(.5,0,.2,1)">${v('go_open', 'drift')}</div>
     <div class="stage">
-      <div class="c" style="${circ(195, 190, 240)}">${v('doble_altura')}</div>
+      <div class="c" style="${circ(195, 190, 240)}">${v('estanterias')}</div>
       <div class="t tt" data-k="txt" style="top:350px;font-size:46px;line-height:1.08">
         ${W('In September,')} ${ic('', '.6em', 'c1')} <span data-k="rest">${W('we celebrated our')} <span class="w"><span class="hl">first year</span>.</span></span>
       </div>
